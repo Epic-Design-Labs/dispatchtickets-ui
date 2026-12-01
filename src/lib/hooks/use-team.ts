@@ -13,6 +13,7 @@ export const teamKeys = {
   organization: () => [...teamKeys.all, 'organization'] as const,
   brandAssignments: (memberId: string) => [...teamKeys.all, 'brandAssignments', memberId] as const,
   brandGroups: () => [...teamKeys.all, 'brandGroups'] as const,
+  brandGroupFilters: () => [...teamKeys.all, 'brandGroupFilters'] as const,
 };
 
 /**
@@ -132,6 +133,15 @@ export function useBrandGroups(options?: { enabled?: boolean }) {
     queryKey: teamKeys.brandGroups(),
     queryFn: teamApi.getBrandGroups,
     enabled: options?.enabled ?? true,
+  });
+}
+
+/** Brand groups for the dashboard filter (every member; their brands only). */
+export function useBrandGroupFilters() {
+  return useQuery({
+    queryKey: teamKeys.brandGroupFilters(),
+    queryFn: teamApi.getBrandGroupFilters,
+    staleTime: 5 * 60_000,
   });
 }
 

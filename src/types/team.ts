@@ -10,6 +10,13 @@ export interface BrandAssignment {
   groupNames?: string[];
 }
 
+/** A group as the ticket filter sees it: only the brands this member can reach. */
+export interface BrandGroupFilter {
+  id: string;
+  name: string;
+  brandIds: string[];
+}
+
 /** A named set of brands; members in it reach its brands, live. */
 export interface BrandGroup {
   id: string;

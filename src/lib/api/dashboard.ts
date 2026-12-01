@@ -11,6 +11,8 @@ import {
 /** What to count. `assigneeId: 'null'` is the tickets nobody holds. */
 export interface DashboardStatsOptions {
   brandIds?: string[];
+  /** A brand group, as on the list route. */
+  groupId?: string;
   days?: number;
   assigneeId?: string;
   /** The list's search box: the counts then match what the list shows. */
@@ -51,6 +53,9 @@ export const dashboardApi = {
     const params = new URLSearchParams();
     if (options?.brandIds?.length) {
       params.append('brandIds', options.brandIds.join(','));
+    }
+    if (options?.groupId) {
+      params.append('groupId', options.groupId);
     }
     if (options?.days) {
       params.append('days', String(options.days));

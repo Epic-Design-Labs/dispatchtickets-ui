@@ -29,9 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { TicketFilters as TicketFiltersType, Category, Tag, TeamMember } from '@/types';
+import { TicketFilters as TicketFiltersType, Category, Tag, TeamMember, BrandGroupFilter } from '@/types';
 import { cn } from '@/lib/utils';
-import { X, ChevronDown, FolderOpen, Tag as TagIcon, User, SlidersHorizontal } from 'lucide-react';
+import { X, ChevronDown, FolderOpen, Layers, Tag as TagIcon, User, SlidersHorizontal } from 'lucide-react';
 
 interface Brand {
   id: string;
@@ -47,6 +47,11 @@ interface TicketFiltersProps {
   selectedBrandIds?: string[];
   onBrandFilterChange?: (brandIds: string[]) => void;
   showBrandFilter?: boolean;
+  /** Brand groups offered at the top of the brand filter (dashboard only). */
+  brandGroups?: BrandGroupFilter[];
+  selectedGroupId?: string;
+  /** A group and individual brands are alternatives: the page clears one when the other is picked. */
+  onGroupFilterChange?: (groupId: string | undefined) => void;
   categories?: Category[];
   tags?: Tag[];
   teamMembers?: TeamMember[];
@@ -81,6 +86,9 @@ export function TicketFilters({
   selectedBrandIds = [],
   onBrandFilterChange,
   showBrandFilter = false,
+  brandGroups,
+  selectedGroupId,
+  onGroupFilterChange,
   categories,
   tags,
   teamMembers,
@@ -151,12 +159,15 @@ export function TicketFilters({
     if (onBrandFilterChange) {
       onBrandFilterChange([]);
     }
+    onGroupFilterChange?.(undefined);
   };
+
+  const selectedGroup = brandGroups?.find((g) => g.id === selectedGroupId);
 
   const hasFilters =
     Object.entries(filters).some(
       ([key, v]) => key !== 'limit' && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0)
-    ) || selectedBrandIds.length > 0;
+    ) || selectedBrandIds.length > 0 || !!selectedGroupId;
 
   const toggleTag = (tagId: string) => {
     const currentTagIds = filters.tagIds || [];
@@ -197,7 +208,7 @@ export function TicketFilters({
     filters.categoryId,
     filters.assigneeId,
     filters.tagIds && filters.tagIds.length > 0,
-    selectedBrandIds.length > 0,
+    selectedBrandIds.length > 0 || !!selectedGroupId,
   ].filter(Boolean).length;
 
   // Mobile filter content (used in Sheet)
@@ -638,15 +649,37 @@ export function TicketFilters({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
               Brands
-              {selectedBrandIds.length > 0 && (
+              {(selectedBrandIds.length > 0 || selectedGroupId) && (
                 <span className="ml-1 rounded bg-primary/10 px-1.5 text-xs">
-                  {selectedBrandIds.length}
+                  {selectedGroupId ? 'group' : selectedBrandIds.length}
                 </span>
               )}
               <ChevronDown className="ml-1 h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="max-h-[70vh] w-56 overflow-y-auto">
+            {brandGroups && brandGroups.length > 0 && onGroupFilterChange && (
+              <>
+                <DropdownMenuLabel>Filter by group</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {brandGroups.map((group) => (
+                  <DropdownMenuCheckboxItem
+                    key={group.id}
+                    checked={selectedGroupId === group.id}
+                    onCheckedChange={() =>
+                      onGroupFilterChange(selectedGroupId === group.id ? undefined : group.id)
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Layers className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{group.name}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{group.brandIds.length}</span>
+                    </div>
+                  </DropdownMenuCheckboxItem>
+                ))}
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuLabel>Filter by brand</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {brands.map((brand) => (
@@ -673,6 +706,21 @@ export function TicketFilters({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      )}
+
+      {/* Selected Group Chip */}
+      {showBrandFilter && selectedGroupId && (
+        <Badge variant="secondary" className="gap-1 pl-1.5 pr-1">
+          <Layers className="h-3 w-3" />
+          <span className="text-xs">{selectedGroup?.name ?? 'Group'}</span>
+          <button
+            onClick={() => onGroupFilterChange?.(undefined)}
+            className="ml-0.5 hover:bg-muted rounded"
+            aria-label="Remove group filter"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </Badge>
       )}
 
       {/* Selected Brand Chips */}

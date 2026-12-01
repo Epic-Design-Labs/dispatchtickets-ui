@@ -6,6 +6,7 @@ import {
   BrandAssignmentResponse,
   UpdateBrandAssignmentsInput,
   BrandGroup,
+  BrandGroupFilter,
   BrandGroupInput,
 } from '@/types';
 
@@ -15,6 +16,12 @@ export interface Organization {
 }
 
 export const teamApi = {
+  // Groups for the ticket filter: any member, trimmed to the brands they reach
+  getBrandGroupFilters: async (): Promise<BrandGroupFilter[]> => {
+    const response = await apiClient.get<BrandGroupFilter[]>('/auth/brand-groups/filters');
+    return response.data;
+  },
+
   // Brand groups (owner/admin; the API enforces it)
   getBrandGroups: async (): Promise<BrandGroup[]> => {
     const response = await apiClient.get<BrandGroup[]>('/auth/brand-groups');

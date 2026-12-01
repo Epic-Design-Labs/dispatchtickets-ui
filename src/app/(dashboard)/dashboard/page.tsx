@@ -24,6 +24,7 @@ import {
   useDashboardTicketsPaged,
   useDashboardStats,
   useBrands,
+  useBrandGroupFilters,
   useTeamMembers,
 } from '@/lib/hooks';
 import { useQueueGrouping, useQueueLayout } from '@/lib/ui-prefs';
@@ -277,6 +278,7 @@ export default function DashboardPage() {
   const { session } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { data: brands } = useBrands();
+  const { data: brandGroups } = useBrandGroupFilters();
   const { data: teamMembersData } = useTeamMembers();
   const teamMembers = teamMembersData?.members;
 
@@ -405,6 +407,8 @@ export default function DashboardPage() {
   const search = searchParams.get('search') || undefined;
   const brandsParam = searchParams.get('brands');
   const selectedBrands = brandsParam ? brandsParam.split(',').filter(Boolean) : [];
+  // A brand group, kept as its id so the filter follows edits to the group.
+  const groupParam = searchParams.get('group') || undefined;
 
   /**
    * The query string as it will be, not as it was last rendered.
@@ -449,12 +453,21 @@ export default function DashboardPage() {
     [updateUrlParams]
   );
 
-  // Handle brand filter changes
+  // Handle brand filter changes. A group and hand-picked brands are
+  // alternatives: picking one clears the other.
   const handleBrandFilterChange = useCallback(
     (brandIds: string[]) => {
       updateUrlParams({
         brands: brandIds.length > 0 ? brandIds.join(',') : undefined,
+        ...(brandIds.length > 0 && { group: undefined }),
       });
+    },
+    [updateUrlParams]
+  );
+
+  const handleGroupFilterChange = useCallback(
+    (groupId: string | undefined) => {
+      updateUrlParams({ group: groupId, ...(groupId && { brands: undefined }) });
     },
     [updateUrlParams]
   );
@@ -476,6 +489,7 @@ export default function DashboardPage() {
   const apiFilters: DashboardTicketFilters = useMemo(() => {
     const baseFilters: DashboardTicketFilters = {
       brandIds: selectedBrands.length > 0 ? selectedBrands : undefined,
+      groupId: groupParam,
       limit: 50,
       priority,
       search,
@@ -510,7 +524,7 @@ export default function DashboardPage() {
           status: apiStatus,
         };
     }
-  }, [apiStatus, priority, search, selectedBrands, view, session?.memberId, sortState]);
+  }, [apiStatus, priority, search, selectedBrands, groupParam, view, session?.memberId, sortState]);
 
   const {
     data: ticketsData,
@@ -534,12 +548,13 @@ export default function DashboardPage() {
   const statsOptions = useMemo(
     () => ({
       brandIds: selectedBrands.length > 0 ? selectedBrands : undefined,
+      groupId: groupParam,
       assigneeId: statsAssignee,
       // Without it a search showed twelve tickets under a tab that said 340.
       search,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [brandsParam, statsAssignee, search],
+    [brandsParam, groupParam, statsAssignee, search],
   );
 
   // Asking for My tickets before the session has a member id would count the
@@ -694,6 +709,9 @@ export default function DashboardPage() {
             brands={brands}
             selectedBrandIds={selectedBrands}
             onBrandFilterChange={handleBrandFilterChange}
+            brandGroups={brandGroups}
+            selectedGroupId={groupParam}
+            onGroupFilterChange={handleGroupFilterChange}
             showBrandFilter
             teamMembers={teamMembers}
           />

@@ -132,6 +132,8 @@ export interface TicketFilters {
 // Dashboard types for cross-brand tickets
 export interface DashboardTicketFilters extends TicketFilters {
   brandIds?: string[];
+  /** A brand group: only its brands (the API intersects with the member's access). */
+  groupId?: string;
   customerId?: string;
 }
 
