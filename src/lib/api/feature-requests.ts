@@ -17,6 +17,10 @@ export interface FeatureRequest {
   category?: FeatureCategory;
   images?: FeatureRequestImage[];
   status: 'new' | 'under_review' | 'planned' | 'in_progress' | 'completed' | 'declined';
+  /** Dispatch's public word on the request. */
+  publicUpdate?: string;
+  publicUpdatedAt?: string;
+  commentCount?: number;
   voteCount: number;
   /** Whether the signed-in person has voted for it. */
   hasVoted?: boolean;
@@ -25,6 +29,40 @@ export interface FeatureRequest {
   authorId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FeatureAuthor {
+  email?: string;
+  name?: string;
+  account?: string;
+}
+
+/** What Dispatch staff get; the server refuses everyone else. */
+export interface StaffFeatureRequest extends FeatureRequest {
+  internalNotes?: string;
+  hidden: boolean;
+  mergedIntoId?: string;
+  author: FeatureAuthor;
+}
+
+export interface FeatureComment {
+  id: string;
+  body: string;
+  from: 'dispatch' | 'customer';
+  isMine: boolean;
+  createdAt: string;
+  /** Staff only. */
+  author?: FeatureAuthor;
+}
+
+export interface StaffFeatureUpdate {
+  title?: string;
+  featureDetails?: string;
+  status?: FeatureRequest['status'];
+  category?: FeatureCategory | null;
+  publicUpdate?: string;
+  internalNotes?: string;
+  hidden?: boolean;
 }
 
 export interface FeatureRequestsResponse {
@@ -84,6 +122,42 @@ export const featureRequestsApi = {
     const response = await apiClient.get<FeatureActivityResponse>(
       '/feature-requests/activity'
     );
+    return response.data;
+  },
+
+  comments: async (requestId: string, staff: boolean): Promise<{ comments: FeatureComment[] }> => {
+    const response = await apiClient.get<{ comments: FeatureComment[] }>(
+      `/feature-requests/${staff ? 'staff/' : ''}${requestId}/comments`
+    );
+    return response.data;
+  },
+
+  addComment: async (requestId: string, body: string): Promise<FeatureComment> => {
+    const response = await apiClient.post<FeatureComment>(`/feature-requests/${requestId}/comments`, { body });
+    return response.data;
+  },
+
+  deleteComment: async (requestId: string, commentId: string): Promise<void> => {
+    await apiClient.delete(`/feature-requests/${requestId}/comments/${commentId}`);
+  },
+
+  /** 404 for anyone who is not Dispatch staff. */
+  staffMe: async (): Promise<{ staff: true }> => {
+    const response = await apiClient.get<{ staff: true }>('/feature-requests/staff/me');
+    return response.data;
+  },
+
+  staffList: async (): Promise<{ requests: StaffFeatureRequest[] }> => {
+    const response = await apiClient.get<{ requests: StaffFeatureRequest[] }>('/feature-requests/staff');
+    return response.data;
+  },
+
+  staffUpdate: async (requestId: string, data: StaffFeatureUpdate): Promise<void> => {
+    await apiClient.patch(`/feature-requests/staff/${requestId}`, data);
+  },
+
+  staffMerge: async (requestId: string, intoId: string): Promise<{ voteCount: number }> => {
+    const response = await apiClient.post<{ voteCount: number }>(`/feature-requests/staff/${requestId}/merge`, { intoId });
     return response.data;
   },
 };
