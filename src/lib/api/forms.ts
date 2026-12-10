@@ -30,11 +30,11 @@ export interface CreateFormTokenDto {
 
 export interface UpdateFormTokenDto {
   name?: string;
-  successUrl?: string;
-  errorUrl?: string;
-  thankYouMessage?: string;
+  successUrl?: string | null;
+  errorUrl?: string | null;
+  thankYouMessage?: string | null;
   fieldMapping?: Record<string, string>;
-  honeypotField?: string;
+  honeypotField?: string | null;
   allowedOrigins?: string[];
   enabled?: boolean;
 }

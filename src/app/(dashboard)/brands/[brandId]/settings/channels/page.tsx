@@ -1,5 +1,6 @@
 'use client';
 
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
@@ -38,6 +39,15 @@ import { ChatChannelCard } from '@/components/chat/chat-channel-card';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.dispatchtickets.com/v1';
 
+function apiMessage(err: unknown, fallback: string): string {
+  if (isAxiosError(err)) {
+    const message = err.response?.data?.message;
+    if (Array.isArray(message)) return message.join(', ');
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
 export default function ChannelsPage() {
   const params = useParams();
   const brandId = params.brandId as string;
@@ -57,6 +67,8 @@ export default function ChannelsPage() {
   const [editFormSuccessUrl, setEditFormSuccessUrl] = useState('');
   const [editFormErrorUrl, setEditFormErrorUrl] = useState('');
   const [editFormThankYouMessage, setEditFormThankYouMessage] = useState('');
+  const [editFormHoneypot, setEditFormHoneypot] = useState('');
+  const [editFormOrigins, setEditFormOrigins] = useState('');
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -105,6 +117,8 @@ export default function ChannelsPage() {
     setEditFormSuccessUrl(form.successUrl || '');
     setEditFormErrorUrl(form.errorUrl || '');
     setEditFormThankYouMessage(form.thankYouMessage || '');
+    setEditFormHoneypot(form.honeypotField || '');
+    setEditFormOrigins((form.allowedOrigins || []).join('\n'));
     setEditDialogOpen(true);
   };
 
@@ -115,20 +129,26 @@ export default function ChannelsPage() {
     }
 
     try {
+      // Blank = clear (null). Sending undefined would leave the old value in place.
       await updateForm.mutateAsync({
         formId: selectedForm.id,
         data: {
           name: editFormName.trim(),
-          successUrl: editFormSuccessUrl.trim() || undefined,
-          errorUrl: editFormErrorUrl.trim() || undefined,
-          thankYouMessage: editFormThankYouMessage.trim() || undefined,
+          successUrl: editFormSuccessUrl.trim() || null,
+          errorUrl: editFormErrorUrl.trim() || null,
+          thankYouMessage: editFormThankYouMessage.trim() || null,
+          honeypotField: editFormHoneypot.trim() || null,
+          allowedOrigins: editFormOrigins
+            .split(/[\n,]/)
+            .map((o) => o.trim())
+            .filter(Boolean),
         },
       });
       toast.success('Form updated successfully');
       setEditDialogOpen(false);
       setSelectedForm(null);
-    } catch {
-      toast.error('Failed to update form');
+    } catch (err) {
+      toast.error(apiMessage(err, 'Failed to update form'));
     }
   };
 
@@ -538,7 +558,7 @@ Content-Type: application/json`}
           <DialogHeader>
             <DialogTitle>Edit Form</DialogTitle>
             <DialogDescription>
-              Update form settings and redirect URLs
+              Update form settings, redirect URLs and spam protection
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -588,6 +608,38 @@ Content-Type: application/json`}
               />
               <p className="text-xs text-muted-foreground">
                 Custom message shown on the thank you page when no Success Redirect URL is set.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="editHoneypot">Spam trap field (optional)</Label>
+              <Input
+                id="editHoneypot"
+                placeholder="_gotcha"
+                value={editFormHoneypot}
+                onChange={(e) => setEditFormHoneypot(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Add a hidden field with this name to your form, for example{' '}
+                <code className="font-mono">
+                  &lt;input type=&quot;text&quot; name=&quot;{editFormHoneypot.trim() || '_gotcha'}&quot; style=&quot;display:none&quot; tabindex=&quot;-1&quot; autocomplete=&quot;off&quot;&gt;
+                </code>
+                . People never see it; bots fill it in. A submission with anything in it is
+                dropped without creating a ticket. Leave empty to turn it off.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="editOrigins">Allowed websites (optional)</Label>
+              <Textarea
+                id="editOrigins"
+                placeholder={'https://yoursite.com\nhttps://www.yoursite.com'}
+                value={editFormOrigins}
+                onChange={(e) => setEditFormOrigins(e.target.value)}
+                rows={3}
+              />
+              <p className="text-xs text-muted-foreground">
+                One address per line. If you list any, browsers on other websites can&apos;t
+                submit this form. Leave empty to allow any website. This stops other sites
+                embedding your form; it doesn&apos;t stop someone posting to it from a script.
               </p>
             </div>
           </div>
