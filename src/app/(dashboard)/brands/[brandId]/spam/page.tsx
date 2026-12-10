@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { ShieldX } from 'lucide-react';
+import { BlockedSendersCard } from '@/components/spam/blocked-senders-card';
 
 export default function SpamPage() {
   const params = useParams();
@@ -83,6 +84,10 @@ export default function SpamPage() {
             />
           </div>
         )}
+
+        <div className="mt-6">
+          <BlockedSendersCard brandId={brandId} />
+        </div>
       </div>
     </div>
   );

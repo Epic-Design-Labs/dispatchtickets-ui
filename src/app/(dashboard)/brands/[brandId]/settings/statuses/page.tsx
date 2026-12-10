@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -46,7 +47,8 @@ import {
   Plus,
   Pencil,
   Trash2,
-  GripVertical,
+  ArrowUp,
+  ArrowDown,
   CircleDot,
   Lock,
   Info,
@@ -205,6 +207,36 @@ export default function StatusesSettingsPage() {
   // Separate system statuses from custom statuses
   const systemStatuses = statuses?.filter((s) => s.isSystem) || [];
   const customStatuses = statuses?.filter((s) => !s.isSystem) || [];
+
+  // Custom statuses only move among themselves; the system four keep their place
+  // at the top. The API takes the full order, so send system ids first.
+  const moveStatus = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= customStatuses.length) return;
+    const ids = customStatuses.map((st) => st.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    try {
+      await reorderStatuses.mutateAsync([...systemStatuses.map((st) => st.id), ...ids]);
+    } catch {
+      toast.error('Could not change the order');
+    }
+  };
+
+  const toggleActive = async (status: TicketStatusObject) => {
+    try {
+      await updateStatus.mutateAsync({
+        statusId: status.id,
+        data: { isActive: !status.isActive },
+      });
+      toast.success(
+        status.isActive
+          ? `${status.name} switched off. Tickets already in it keep it.`
+          : `${status.name} switched on`,
+      );
+    } catch {
+      toast.error('Could not update the status');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -429,13 +461,34 @@ export default function StatusesSettingsPage() {
             <CardContent>
               {customStatuses.length > 0 ? (
                 <div className="space-y-2">
-                  {customStatuses.map((status) => (
+                  {customStatuses.map((status, index) => (
                     <div
                       key={status.id}
                       className="flex items-center justify-between rounded-lg border p-3"
                     >
                       <div className="flex items-center gap-3">
-                        <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                        <div className="flex flex-col">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-4 w-6"
+                            disabled={index === 0 || reorderStatuses.isPending}
+                            onClick={() => moveStatus(index, -1)}
+                            aria-label={`Move ${status.name} up`}
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-4 w-6"
+                            disabled={index === customStatuses.length - 1 || reorderStatuses.isPending}
+                            onClick={() => moveStatus(index, 1)}
+                            aria-label={`Move ${status.name} down`}
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </Button>
+                        </div>
                         <div
                           className="h-3 w-3 rounded-full"
                           style={{ backgroundColor: status.color }}
@@ -453,11 +506,17 @@ export default function StatusesSettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {!status.isActive && (
-                          <Badge variant="outline" className="text-xs">
-                            Switched off
-                          </Badge>
-                        )}
+                        <Switch
+                          checked={status.isActive}
+                          onCheckedChange={() => toggleActive(status)}
+                          disabled={updateStatus.isPending}
+                          aria-label={status.isActive ? `Switch ${status.name} off` : `Switch ${status.name} on`}
+                          title={
+                            status.isActive
+                              ? 'On: agents and the API can set this status'
+                              : 'Off: hidden from the status menu and refused by the API; tickets already in it keep it'
+                          }
+                        />
                         <Badge variant="outline" className="text-xs">
                           Behaves like {categoryLabel(status.category)}
                         </Badge>

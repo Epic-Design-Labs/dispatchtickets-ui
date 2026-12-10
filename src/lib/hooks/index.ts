@@ -11,6 +11,7 @@ export * from './use-companies';
 export * from './use-feature-requests';
 export * from './use-domains';
 export * from './use-forms';
+export * from './use-blocked-sources';
 export * from './use-dashboard';
 export * from './use-keyboard-shortcuts';
 export * from './use-email-connection';

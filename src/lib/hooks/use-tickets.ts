@@ -110,6 +110,8 @@ export function useMarkAsSpam(brandId: string) {
       queryClient.invalidateQueries({
         queryKey: ticketKeys.detail(brandId, ticketId),
       });
+      // Marking or unmarking spam also blocks or unblocks the sender.
+      queryClient.invalidateQueries({ queryKey: ['blocked-sources', brandId] });
     },
   });
 }
