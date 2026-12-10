@@ -51,7 +51,23 @@ import {
   Lock,
   Info,
 } from 'lucide-react';
-import { TicketStatusObject } from '@/types/status';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { StatusCategory, TicketStatusObject } from '@/types/status';
+
+/** What each category does, in the words an admin needs to pick one. */
+const CATEGORY_OPTIONS: { value: StatusCategory; label: string; help: string }[] = [
+  { value: 'open', label: 'Open', help: 'Needs work. Listed as active and counts for SLA.' },
+  { value: 'pending', label: 'Pending', help: 'Waiting on the customer. Listed as active; a customer reply reopens it.' },
+  { value: 'resolved', label: 'Resolved', help: 'Done. Stops SLA, records who resolved it and sends the survey; a reply reopens it.' },
+  { value: 'closed', label: 'Closed', help: 'Done for good. Stops SLA, records who resolved it and sends the survey.' },
+];
+const categoryLabel = (c?: string) => CATEGORY_OPTIONS.find((o) => o.value === c)?.label ?? 'Open';
 
 const DEFAULT_COLORS = [
   '#10b981', // emerald (open)
@@ -70,6 +86,7 @@ interface StatusFormData {
   key: string;
   color: string;
   description: string;
+  category: StatusCategory;
 }
 
 export default function StatusesSettingsPage() {
@@ -91,6 +108,7 @@ export default function StatusesSettingsPage() {
     key: '',
     color: '#3b82f6',
     description: '',
+    category: 'open',
   });
 
   const handleOpenDialog = (status?: TicketStatusObject) => {
@@ -101,10 +119,11 @@ export default function StatusesSettingsPage() {
         key: status.key,
         color: status.color || '#6366f1',
         description: status.description || '',
+        category: status.category || 'open',
       });
     } else {
       setEditingStatus(null);
-      setForm({ name: '', key: '', color: '#3b82f6', description: '' });
+      setForm({ name: '', key: '', color: '#3b82f6', description: '', category: 'open' });
     }
     setDialogOpen(true);
   };
@@ -145,6 +164,8 @@ export default function StatusesSettingsPage() {
             name: form.name.trim(),
             color: form.color,
             description: form.description.trim() || undefined,
+            // A system status's category is fixed (the API refuses a change).
+            ...(!editingStatus.isSystem && { category: form.category }),
           },
         });
         toast.success('Status updated');
@@ -154,6 +175,7 @@ export default function StatusesSettingsPage() {
           key: form.key.trim(),
           color: form.color,
           description: form.description.trim() || undefined,
+          category: form.category,
         });
         toast.success('Status created');
       }
@@ -195,6 +217,8 @@ export default function StatusesSettingsPage() {
             <p className="mt-1">
               System statuses (Open, Pending, Resolved, Closed) cannot be deleted but their colors and descriptions can be customized.
               Create custom statuses to match your workflow, like &quot;In Progress&quot; or &quot;Waiting on Contact&quot;.
+              Each custom status behaves like one of the four system statuses, which decides whether it is listed as
+              active, counts for SLA, sends the satisfaction survey and reopens when the customer replies.
             </p>
           </div>
         </CardContent>
@@ -342,6 +366,29 @@ export default function StatusesSettingsPage() {
                           }
                         />
                       </div>
+                      {!editingStatus?.isSystem && (
+                        <div className="space-y-2">
+                          <Label htmlFor="status-category">Behaves like</Label>
+                          <Select
+                            value={form.category}
+                            onValueChange={(v) => setForm({ ...form, category: v as StatusCategory })}
+                          >
+                            <SelectTrigger id="status-category">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CATEGORY_OPTIONS.map((o) => (
+                                <SelectItem key={o.value} value={o.value}>
+                                  {o.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            {CATEGORY_OPTIONS.find((o) => o.value === form.category)?.help}
+                          </p>
+                        </div>
+                      )}
                       <div className="space-y-2">
                         <Label>Color</Label>
                         <div className="flex flex-wrap gap-2">
@@ -406,6 +453,14 @@ export default function StatusesSettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
+                        {!status.isActive && (
+                          <Badge variant="outline" className="text-xs">
+                            Switched off
+                          </Badge>
+                        )}
+                        <Badge variant="outline" className="text-xs">
+                          Behaves like {categoryLabel(status.category)}
+                        </Badge>
                         <Badge variant="secondary" className="text-xs">
                           {getStatusTicketCount(status.id)} tickets
                         </Badge>

@@ -12,8 +12,17 @@ import type { DashboardTicket } from '@/types';
 /** Statuses where nobody is waiting on anybody. Mirrors the API's own list. */
 const INACTIVE = ['resolved', 'closed', 'spam'];
 
-export function isActive(ticket: Pick<DashboardTicket, 'status'>): boolean {
-  return !INACTIVE.includes(String(ticket.status));
+/**
+ * A custom status is done when the brand gave it the resolved or closed
+ * category. Read from the ticket's own statusRef, and only while it still
+ * names the ticket's current key (the API keeps them in step).
+ */
+export function isActive(ticket: Pick<DashboardTicket, 'status' | 'statusRef'>): boolean {
+  const key = String(ticket.status);
+  if (INACTIVE.includes(key)) return false;
+  const ref = ticket.statusRef;
+  if (ref && ref.key === key && (ref.category === 'resolved' || ref.category === 'closed')) return false;
+  return true;
 }
 
 export type DueState = 'over' | 'today' | 'later' | null;

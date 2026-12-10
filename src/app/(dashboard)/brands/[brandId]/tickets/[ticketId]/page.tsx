@@ -753,8 +753,13 @@ export default function TicketDetailPage() {
               <DropdownMenuLabel>Change status</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuRadioGroup value={ticket.status || 'open'} onValueChange={handleStatusChange}>
-                {statuses?.map((s) => (
-                  <DropdownMenuRadioItem key={s.id} value={s.key}>
+                {/* Switched-off statuses are refused by the API, so they are not
+                    offered -- except the one the ticket already has, so its
+                    current value still shows as selected. */}
+                {statuses
+                  ?.filter((s) => s.isActive || s.key === ticket.status)
+                  .map((s) => (
+                  <DropdownMenuRadioItem key={s.id} value={s.key} disabled={!s.isActive}>
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2 w-2 rounded-full"
