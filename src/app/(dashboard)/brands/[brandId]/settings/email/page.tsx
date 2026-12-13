@@ -49,6 +49,7 @@ import {
   type EmailStyleForm,
 } from '@/components/email/email-style-card';
 import { SettingsSaveBar } from '@/components/settings/settings-save-bar';
+import { SupportAddressesCard } from '@/components/settings/support-addresses-card';
 import { toast } from 'sonner';
 import {
   CheckCircle,
@@ -427,6 +428,8 @@ We'll reach back out soon!
           </div>
         </CardContent>
       </Card>
+
+      <SupportAddressesCard brandId={brandId} addresses={brand?.inboundAddresses ?? []} />
 
       {/* ================================================================== */}
       {/* SENDING EMAIL */}
