@@ -38,7 +38,10 @@ import { FormToken, CreateFormTokenDto } from '@/lib/api/forms';
 import { ChatChannelCard } from '@/components/chat/chat-channel-card';
 import { ChatActionsCard } from '@/components/chat/chat-actions-card';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.dispatchtickets.com/v1';
+// Shown to customers in copy-paste snippets, so always the canonical public host:
+// NEXT_PUBLIC_API_URL may point at the provider hostname (onrender), which would
+// break for anyone who copied it if the service ever moves.
+const PUBLIC_API_BASE_URL = 'https://api.dispatchtickets.com/v1';
 
 function apiMessage(err: unknown, fallback: string): string {
   if (isAxiosError(err)) {
@@ -166,7 +169,7 @@ export default function ChannelsPage() {
     }
   };
 
-  const getFormEndpoint = (token: string) => `${API_BASE_URL}/forms/${token}`;
+  const getFormEndpoint = (token: string) => `${PUBLIC_API_BASE_URL}/forms/${token}`;
 
   const getEmbedCode = (form: FormToken) => {
     const endpoint = getFormEndpoint(form.token);
@@ -235,7 +238,7 @@ form.addEventListener('submit', async (e) => {
 </script>`;
   };
 
-  const apiEndpoint = `${API_BASE_URL}/brands/${brandId}/tickets`;
+  const apiEndpoint = `${PUBLIC_API_BASE_URL}/brands/${brandId}/tickets`;
 
   const apiExamplePayload = `{
   "title": "Support request from automation",
