@@ -54,6 +54,11 @@ export interface Ticket {
   attachmentCount?: number;
   dueAt?: string | null;
   isSpam?: boolean;
+  /**
+   * The inbound email's DMARC verdict: 'fail' when the sender's domain disowned it,
+   * null when unknown or not email. Never 'pass' (api/src/modules/email/sender-auth.ts).
+   */
+  senderAuth?: 'fail' | 'pass' | null;
   /** Computed by the API on every message (tickets/reply-state.ts). */
   lastSpeaker?: 'customer' | 'agent' | null;
   /** When the customer started waiting; null when nobody is. */

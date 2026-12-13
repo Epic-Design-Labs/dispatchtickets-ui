@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { TicketStatus, TicketPriority, CloseReason, CLOSE_REASONS, Comment } from '@/types';
-import { Trash2, Building2, User, UserX, Ticket, Merge, FolderOpen, Tag, X, Plus, History, Layers, Pencil, Check, Clock, MessageSquare, MoreHorizontal, ChevronDown, Paperclip, FileIcon, Download, ExternalLink, Upload, Loader2 } from 'lucide-react';
+import { Trash2, Building2, User, UserX, Ticket, Merge, FolderOpen, Tag, X, Plus, History, Layers, Pencil, Check, Clock, MessageSquare, MoreHorizontal, ChevronDown, Paperclip, FileIcon, Download, ExternalLink, Upload, Loader2, ShieldAlert } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 import { formatTicketNumber } from '@/lib/ticket-number';
 import { readableTextOn, softFill } from '@/lib/soft-color';
@@ -1021,6 +1021,23 @@ export default function TicketDetailPage() {
                   <p className="text-sm text-muted-foreground truncate">{ticket.customer.email}</p>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* The sender's own domain disowned this email (DMARC fail), so the
+              From line -- and the contact, enrichment and rules built on it --
+              may be someone else. Never shown as "verified": see sender-auth.ts. */}
+          {ticket.senderAuth === 'fail' && (
+            <div
+              role="note"
+              className="border-warning/40 bg-warning-soft flex gap-2 rounded-md border p-3 text-xs"
+            >
+              <ShieldAlert className="text-warning-foreground mt-px h-4 w-4 shrink-0" />
+              <p>
+                <span className="font-medium">Sender not verified.</span> The sender&apos;s email
+                domain says it did not send this message, so the From address may be forged.
+                Check before sharing account details or acting on the request.
+              </p>
             </div>
           )}
 
