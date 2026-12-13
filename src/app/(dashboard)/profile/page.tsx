@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { SettingsSaveBar } from '@/components/settings/settings-save-bar';
+import { ClaudeConnections } from '@/components/settings/claude-connections';
 import { PRESENCE_LABELS, PresenceDot } from '@/components/presence/presence-dot';
 import { useProfile, useUpdateProfile, useUploadAvatar, useDeleteAvatar } from '@/lib/hooks';
 import { useMyPresence, useSetMyPresence } from '@/lib/hooks/use-presence';
@@ -432,6 +433,13 @@ export default function ProfilePage() {
             </Button>
           </SignedIn>
         </div>
+      </Section>
+
+      <Section
+        title="Claude connections"
+        description="Claude acting in Dispatch for you (owners and admins also see the team's). Revoking one cuts it off without removing anyone."
+      >
+        <ClaudeConnections />
       </Section>
 
       <SettingsSaveBar
