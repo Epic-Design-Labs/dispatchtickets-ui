@@ -36,6 +36,7 @@ import { Copy, Plus, Trash2, Code, Zap, Settings2, TicketIcon } from 'lucide-rea
 import { useForms, useCreateForm, useUpdateForm, useDeleteForm } from '@/lib/hooks';
 import { FormToken, CreateFormTokenDto } from '@/lib/api/forms';
 import { ChatChannelCard } from '@/components/chat/chat-channel-card';
+import { ChatActionsCard } from '@/components/chat/chat-actions-card';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.dispatchtickets.com/v1';
 
@@ -348,6 +349,8 @@ Content-Type: application/json`}
       </Card>
 
       <ChatChannelCard brandId={brandId} />
+
+      <ChatActionsCard brandId={brandId} />
 
       {/* Form Tokens Section */}
       <Card>
