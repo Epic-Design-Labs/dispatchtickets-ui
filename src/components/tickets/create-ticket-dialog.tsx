@@ -210,6 +210,9 @@ export function CreateTicketDialog({ brandId: fixedBrandId, children }: CreateTi
         .filter(a => !a.uploading)
         .map(a => a.id);
 
+      const memberWatchers = watchers.filter((w) => !w.memberId.startsWith('custom_'));
+      const outsideCc = watchers.filter((w) => w.memberId.startsWith('custom_')).map((w) => w.memberEmail);
+
       const ticketData = {
         title: data.title,
         body: data.body,
@@ -222,7 +225,10 @@ export function CreateTicketDialog({ brandId: fixedBrandId, children }: CreateTi
           ...customFieldValues,
         },
         notifyCustomer: data.notifyCustomer,
-        watchers: watchers.length > 0 ? watchers : undefined,
+        // Team members watch; an address typed by hand is copied (CC) on the
+        // customer emails instead -- the API routes it there either way.
+        watchers: memberWatchers.length > 0 ? memberWatchers : undefined,
+        cc: outsideCc.length > 0 ? outsideCc : undefined,
         attachmentIds: attachmentIds.length > 0 ? attachmentIds : undefined,
       };
 
@@ -590,7 +596,7 @@ export function CreateTicketDialog({ brandId: fixedBrandId, children }: CreateTi
                                 onClick={addCustomWatcher}
                               >
                                 <Plus className="h-3.5 w-3.5" />
-                                Add &quot;{customWatcherEmail}&quot;
+                                CC &quot;{customWatcherEmail}&quot;
                               </button>
                             ) : (
                               <span className="text-muted-foreground text-sm">
@@ -646,6 +652,11 @@ export function CreateTicketDialog({ brandId: fixedBrandId, children }: CreateTi
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">No watchers added</p>
+                )}
+                {watchers.some((w) => w.memberId.startsWith('custom_')) && (
+                  <p className="text-xs text-muted-foreground">
+                    Addresses outside your team are copied (CC) on customer emails, not sent team notifications.
+                  </p>
                 )}
                 <FormDescription className="text-xs">
                   Watchers will be notified of ticket updates
