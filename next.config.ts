@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/integrations/authorize', headers: NO_FRAMING },
       { source: '/login', headers: NO_FRAMING },
+      { source: '/accept-invite', headers: NO_FRAMING },
     ];
   },
 };
