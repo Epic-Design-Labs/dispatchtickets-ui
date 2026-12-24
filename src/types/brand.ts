@@ -28,6 +28,8 @@ export interface Brand {
   emailShowHistory?: boolean;
   emailTagReceivingAddress?: boolean;
   emailBrandedReplyTo?: boolean;
+  // Fixed Reply-To (a listed support address); overrides emailBrandedReplyTo. Owner/admin.
+  emailReplyToAddress?: string | null;
   // The brand's own support addresses that forward into it (owner/admin; see inbound-addresses card)
   inboundAddresses?: string[];
   // Brand identity
@@ -95,6 +97,8 @@ export interface UpdateBrandInput {
   emailShowHistory?: boolean;
   emailTagReceivingAddress?: boolean;
   emailBrandedReplyTo?: boolean;
+  // Fixed Reply-To (a listed support address); overrides emailBrandedReplyTo. Owner/admin.
+  emailReplyToAddress?: string | null;
   // The brand's own support addresses that forward into it (owner/admin; see inbound-addresses card)
   inboundAddresses?: string[];
   // Brand identity. null clears the stored value: the API validates these as
